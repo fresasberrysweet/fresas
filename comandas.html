@@ -605,7 +605,7 @@ const UNL = 99; // límite "sin tope": se pueden elegir todas las que quieran
 const mk = (n, p, g, d) => ({ n, p, g, d });
 const ARM = [
   { id: 'fresas', n: 'Fresas con crema', v: [mk('12 oz', PRECIO_FRESA['12 oz'], { crema: 1, cobertura: 2, topping: 3 }), mk('16 oz', PRECIO_FRESA['16 oz'], { crema: 1, cobertura: 2, topping: 3 }), mk('24 oz', PRECIO_FRESA['24 oz'], { crema: 1, cobertura: 2, topping: 3 })] },
-  { id: 'cheese', n: 'Fresas de cheesecake', v: [mk('12 oz', 110, { crema: 1, merm: 1 }), mk('16 oz', 120, { crema: 1, merm: 1 }), mk('24 oz', 150, { crema: 1, merm: 1 })] },
+  { id: 'cheese', n: 'Fresas de cheesecake', v: [mk('12 oz', 110, { crema: 1, cobertura: 2 }), mk('16 oz', 120, { crema: 1, cobertura: 2 }), mk('24 oz', 150, { crema: 1, cobertura: 2 })] },
   { id: 'crepa', n: 'Arma tu crepa', v: [mk('Sencilla', 85, { fruta: 1, cobertura: 1, topping: 2 }), mk('Premium', 90, { fruta: 2, cobertura: 2, topping: 1 })] },
   { id: 'waffle', n: 'Arma tu waffle', v: [mk('Clásico', 85, { fruta: 2, cobertura: 2, topping: 1 }), mk('Especial', 95, { fruta: 2, cobertura: 2, topping: 1 })] },
   { id: 'donitas', n: 'Donitas', v: [mk('6 donitas', 45, { fruta: 2, cobertura: 2, topping: 1 }), mk('12 donitas', 80, { fruta: 2, cobertura: 3, topping: 3 })] },
@@ -617,10 +617,10 @@ const ARM = [
 ];
 // Las fresas armadas pueden llevar 1 fruta adicional (opcional: no se pide si no la eligen)
 ARM.find(a => a.id === 'fresas').v.forEach(v => { v.g.frutaad = 1; v.o = ['frutaad']; });
-// Fresas de cheesecake: crema (solo Clásica o Moka), 1 mermelada/cobertura, sin toppings y fruta adicional opcional (uva, durazno o las dos)
-ARM.find(a => a.id === 'cheese').v.forEach(v => { v.g.cobertura = 2; v.g.frutaad = 2; v.o = ['cobertura', 'frutaad']; }); // cobertura opcional: Hershey's y/o lechera además de la mermelada
-const GN = { merm: 'Mermelada', crema: 'Crema', fruta: 'Frutas', cobertura: 'Coberturas', topping: 'Toppings', bolsa: 'Bolsitas', topsal: 'Toppings salados', cobsal: 'Coberturas saladas', sabor: 'Sabor de tisana', frutaad: 'Fruta adicional', sodasab: 'Sabor de soda', extrasoda: 'Extras de soda' };
-const GO = ['crema', 'merm', 'fruta', 'cobertura', 'topping', 'frutaad', 'bolsa', 'topsal', 'cobsal', 'sabor', 'sodasab', 'extrasoda'];
+// Fresas de cheesecake: crema (solo Clásica o Moka), máx. 2 coberturas (mermeladas, Hershey's, lechera, mieles), sin toppings y fruta adicional opcional (máx. 2: uva, durazno o las dos)
+ARM.find(a => a.id === 'cheese').v.forEach(v => { v.g.frutaad = 2; v.o = ['cobertura', 'frutaad']; }); // coberturas (máx. 2, opcional): mermeladas, Hershey's, lechera, mieles
+const GN = { crema: 'Crema', fruta: 'Frutas', cobertura: 'Coberturas', topping: 'Toppings', bolsa: 'Bolsitas', topsal: 'Toppings salados', cobsal: 'Coberturas saladas', sabor: 'Sabor de tisana', frutaad: 'Fruta adicional', sodasab: 'Sabor de soda', extrasoda: 'Extras de soda' };
+const GO = ['crema', 'fruta', 'cobertura', 'topping', 'frutaad', 'bolsa', 'topsal', 'cobsal', 'sabor', 'sodasab', 'extrasoda'];
 const OPTG = new Set(['frutaad', 'extrasoda']); // grupos que siempre son opcionales
 const limTxt = (g, n) => OPTG.has(g) ? `${GN[g].toLowerCase()} opcional` : n >= UNL ? `${GN[g]} a elección` : g === 'bolsa' ? `${n} ${n > 1 ? 'bolsitas' : 'bolsita'}` : `${n} ${GN[g].toLowerCase()}`;
 const SEED = {
@@ -639,9 +639,8 @@ let tops = [], A = null, V = 0, G = '', S = {}, EK = null, SZ = false, SZD = fal
 const gOf = t => t.grupo || 'topping';
 // Fruta adicional (fresas): ya no es un grupo aparte. Es una marca (adicional:true) en las frutas de abajo.
 const ADIC = ['Uva', 'Durazno'];
-const GOA = GO.filter(g => g !== 'frutaad' && g !== 'merm'); // grupos que se ven en Ajustes
-const MERM_RE = /^mermelada/; // 'merm' no es grupo guardado: son las coberturas dulces de cheesecake
-const inG = (t, g) => g === 'merm' ? (gOf(t) === 'cobertura' && MERM_RE.test(t._n || norm(t.nombre))) : g === 'frutaad' ? (gOf(t) === 'frutaad' || (gOf(t) === 'fruta' && t.adicional === true)) : gOf(t) === g; // 'frutaad' (viejo) se sigue leyendo hasta migrar
+const GOA = GO.filter(g => g !== 'frutaad'); // grupos que se ven en Ajustes
+const inG = (t, g) => g === 'frutaad' ? (gOf(t) === 'frutaad' || (gOf(t) === 'fruta' && t.adicional === true)) : gOf(t) === g; // 'frutaad' (viejo) se sigue leyendo hasta migrar
 onSnapshot(collection(db, 'toppings'), snap => {
   tops = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => norm(a.nombre).localeCompare(norm(b.nombre)));
   tops.forEach(t => t._n = norm(t.nombre));
@@ -669,7 +668,7 @@ function renderArm() {
     : `<div class="szs"><span><b>${esc(A.n)}</b> · ${fmt(A.v[V].p)}</span></div>`;
   $('agt').innerHTML = gKeys().map(g => `<button class="chip${g === G ? ' on' : ''}" data-g="${g}">${GN[g]} ${(S[g] || []).length}${lim()[g] >= UNL ? '' : '/' + lim()[g]}${(S[g] || []).length > lim()[g] ? ' +' + ((S[g] || []).length - lim()[g]) : ''}</button>`).join('');
   const q = norm($('aq').value).trim(), cur = S[G] || [];
-  const act = tops.filter(t => inG(t, G) && t.activo !== false && (!q || t._n.includes(q)) && !(A.id === 'cheese' && ((G === 'crema' && !/^(clasica|moka)/.test(t._n)) || (G === 'cobertura' && !/^(hershey|lechera)/.test(t._n)))));
+  const act = tops.filter(t => inG(t, G) && t.activo !== false && (!q || t._n.includes(q)) && !(A.id === 'cheese' && ((G === 'crema' && !/^(clasica|moka)/.test(t._n)) || (G === 'cobertura' && !/^(hershey|lechera|mermelada|miel)/.test(t._n)))));
   $('ag').innerHTML = act.map(t => `<button class="tp${cur.includes(t.id) ? ' on' : ''}" data-t="${t.id}">${t.imagen ? `<img src="${esc(img(t.imagen))}" alt="" loading="lazy">` : `<i>${esc((t.nombre || '?')[0].toUpperCase())}</i>`}<span>${esc(t.nombre)}</span>${t.extra > 0 ? `<em>+${fmt(t.extra)}</em>` : ''}</button>`).join('') || '<div class="empty" style="grid-column:1/-1">Sin opciones. Cárgalas en Ajustes.</div>';
   $('asel').textContent = gKeys().flatMap(g => (S[g] || []).map(nm)).filter(Boolean).join(' · ');
   $('aok').textContent = `Agregar · ${fmt(armTotal())}`;
